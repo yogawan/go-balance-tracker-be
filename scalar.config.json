@@ -1,0 +1,37 @@
+{
+  "$schema": "https://registry.scalar.com/@scalar/schemas/config",
+  "scalar": "2.0.0",
+  "info": {
+    "title": "Go Balance Tracker API",
+    "description": "Dokumentasi REST API untuk mencatat transaksi pemasukan dan pengeluaran."
+  },
+  "navigation": {
+    "header": [
+      {
+        "type": "spacer"
+      }
+    ],
+    "routes": {
+      "/": {
+        "type": "page",
+        "title": "Introduction",
+        "filepath": "docs/introduction.md",
+        "icon": "phosphor/regular/book-open"
+      },
+      "/api": {
+        "type": "openapi",
+        "title": "API Reference",
+        "filepath": "docs/openapi.yaml",
+        "icon": "phosphor/regular/plug",
+        "singlePage": true
+      }
+    }
+  },
+  "siteConfig": {
+    "theme": "bluePlanet",
+    "layout": {
+      "toc": true,
+      "header": true
+    }
+  }
+}
