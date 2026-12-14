@@ -23,7 +23,6 @@ func (t Type) Valid() bool {
 // Amount is a string to preserve the precision of NUMERIC(15,2).
 type Transaction struct {
 	ID          string    `json:"id"`
-	UserID      string    `json:"user_id"`
 	Type        Type      `json:"type"`
 	Amount      string    `json:"amount"`
 	Category    string    `json:"category"`
@@ -35,7 +34,6 @@ type Transaction struct {
 
 // CreateInput contains the fields accepted when creating a transaction.
 type CreateInput struct {
-	UserID      string
 	Type        Type
 	Amount      string
 	Category    string
@@ -75,7 +73,6 @@ type Cursor struct {
 
 // ListParams contains validated filters and cursor pagination settings.
 type ListParams struct {
-	UserID string
 	Type   *Type
 	Limit  int
 	Cursor *Cursor
@@ -91,8 +88,6 @@ type ListResult struct {
 var amountPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,12})(\.[0-9]{1,2})?$`)
 
 func normalizeInput(
-	userID string,
-	requireUserID bool,
 	transactionType Type,
 	amount string,
 	category string,
@@ -102,11 +97,6 @@ func normalizeInput(
 ) (Transaction, []FieldError) {
 	var result Transaction
 	var violations []FieldError
-
-	result.UserID = strings.TrimSpace(userID)
-	if requireUserID && result.UserID == "" {
-		violations = append(violations, FieldError{Field: "user_id", Reason: "is required"})
-	}
 
 	result.Type = transactionType
 	if !transactionType.Valid() {

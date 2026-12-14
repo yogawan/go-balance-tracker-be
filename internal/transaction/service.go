@@ -47,8 +47,6 @@ func NewService(repository Repository) *Service {
 
 func (s *Service) Create(ctx context.Context, input CreateInput) (Transaction, error) {
 	candidate, violations := normalizeInput(
-		input.UserID,
-		true,
 		input.Type,
 		input.Amount,
 		input.Category,
@@ -99,7 +97,6 @@ func (s *Service) List(ctx context.Context, params ListParams) (ListResult, erro
 		return ListResult{}, &ValidationError{Fields: violations}
 	}
 
-	params.UserID = strings.TrimSpace(params.UserID)
 	items, hasMore, err := s.repository.List(ctx, params)
 	if err != nil {
 		return ListResult{}, err
@@ -123,8 +120,6 @@ func (s *Service) Update(ctx context.Context, id string, input UpdateInput) (Tra
 	}
 
 	candidate, violations := normalizeInput(
-		"",
-		false,
 		input.Type,
 		input.Amount,
 		input.Category,

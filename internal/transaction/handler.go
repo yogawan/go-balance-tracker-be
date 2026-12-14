@@ -38,7 +38,6 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 }
 
 type createRequest struct {
-	UserID      string     `json:"user_id"`
 	Type        Type       `json:"type"`
 	Amount      string     `json:"amount"`
 	Category    string     `json:"category"`
@@ -76,7 +75,6 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	created, err := h.service.Create(r.Context(), CreateInput{
-		UserID:      request.UserID,
 		Type:        request.Type,
 		Amount:      request.Amount,
 		Category:    request.Category,
@@ -197,13 +195,11 @@ func parseListParams(query url.Values) (ListParams, error) {
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
-		case "user_id", "type", "limit", "cursor":
+		case "type", "limit", "cursor":
 		default:
 			violations = append(violations, FieldError{Field: key, Reason: "is not a supported query parameter"})
 		}
 	}
-
-	params.UserID = query.Get("user_id")
 	if query.Has("limit") {
 		limit, err := strconv.Atoi(query.Get("limit"))
 		if err != nil {

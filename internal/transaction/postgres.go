@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const transactionColumns = `"id", "userId", "type", "amount", "category", "description", "date", "createdAt", "updatedAt"`
+const transactionColumns = `"id", "type", "amount", "category", "description", "date", "createdAt", "updatedAt"`
 
 // PostgresRepository persists transactions in the tables managed by Prisma.
 type PostgresRepository struct {
@@ -28,15 +28,14 @@ func (r *PostgresRepository) Create(ctx context.Context, transaction Transaction
 	}
 
 	query := `INSERT INTO "Transaction"
-		("id", "userId", "type", "amount", "category", "description", "date", "createdAt", "updatedAt")
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		("id", "type", "amount", "category", "description", "date", "createdAt", "updatedAt")
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING ` + transactionColumns
 
 	row := r.database.QueryRowContext(
 		ctx,
 		query,
 		transaction.ID,
-		transaction.UserID,
 		string(transaction.Type),
 		amount,
 		transaction.Category,
@@ -58,13 +57,9 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id string) (Transactio
 }
 
 func (r *PostgresRepository) List(ctx context.Context, params ListParams) ([]Transaction, bool, error) {
-	conditions := make([]string, 0, 3)
-	arguments := make([]any, 0, 5)
+	conditions := make([]string, 0, 2)
+	arguments := make([]any, 0, 4)
 
-	if params.UserID != "" {
-		arguments = append(arguments, params.UserID)
-		conditions = append(conditions, fmt.Sprintf(`"userId" = $%d`, len(arguments)))
-	}
 	if params.Type != nil {
 		arguments = append(arguments, string(*params.Type))
 		conditions = append(conditions, fmt.Sprintf(`"type" = $%d`, len(arguments)))
@@ -164,7 +159,6 @@ func scanTransaction(scanner rowScanner) (Transaction, error) {
 
 	err := scanner.Scan(
 		&transaction.ID,
-		&transaction.UserID,
 		&transactionType,
 		&transaction.Amount,
 		&transaction.Category,

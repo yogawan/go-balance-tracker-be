@@ -3,11 +3,7 @@ app = "go-balance-tracker-be"
 primary_region = "sin"
 
 [build]
-  builder = "paas"
-  buildpacks = ["google/go"]
-
-[build.args]
-  GO_VERSION = "1.25"
+  dockerfile = "Dockerfile"
 
 [env]
   PORT = "8080"
@@ -15,7 +11,6 @@ primary_region = "sin"
 [[services]]
   protocol = "tcp"
   internal_port = 8080
-  processes = ["app"]
 
   [[services.ports]]
     port = 80
@@ -42,8 +37,6 @@ primary_region = "sin"
   tls_skip_verify = false
   [services.http_checks.headers]
 
-[processes]
-  app = "go run ./main.go"
 
 [vm]
   cpus = 1
