@@ -29,7 +29,7 @@ npm install axios zod
 
 ### 2. Verifikasi Backend Berjalan
 
-Pastikan backend sudah running di environment development:
+**Development:** Backend sudah running locally:
 
 ```bash
 # Di terminal terpisah, jalankan backend
@@ -47,6 +47,17 @@ curl http://localhost:8080/readyz
 # Output: {"status":"ready"}
 ```
 
+**Production:** Backend sudah di-deploy di Fly.io:
+
+```bash
+# Cek production endpoint
+curl https://go-balance-tracker-be.fly.dev/healthz
+# Output: {"status":"ok"}
+
+curl https://go-balance-tracker-be.fly.dev/readyz
+# Output: {"status":"ready"}
+```
+
 ---
 
 ## Konfigurasi Environment
@@ -61,7 +72,17 @@ NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_API_TIMEOUT=10000
 ```
 
-**PENTING:** Gunakan `NEXT_PUBLIC_` prefix hanya untuk variabel yang aman di-expose ke browser. Untuk production, gunakan vercel env atau cloud provider lainnya.
+### `.env.production` untuk Production
+
+```env
+# Backend URL - Production
+NEXT_PUBLIC_API_URL=https://go-balance-tracker-be.fly.dev
+
+# Request timeout (ms)
+NEXT_PUBLIC_API_TIMEOUT=10000
+```
+
+**PENTING:** Gunakan `NEXT_PUBLIC_` prefix hanya untuk variabel yang aman di-expose ke browser. Untuk production, gunakan environment variables dari Vercel, Next.js deployment platform, atau cloud provider lainnya.
 
 ---
 
@@ -910,6 +931,11 @@ NEXT_PUBLIC_API_TIMEOUT=30000
 
 ## Referensi Lebih Lanjut
 
-- **OpenAPI Docs:** Buka `http://localhost:8080/docs` saat backend berjalan
+- **OpenAPI Docs (Development):** Buka `http://localhost:8080/docs` saat backend berjalan locally
+- **OpenAPI Docs (Production):** Buka `https://go-balance-tracker-be.fly.dev/docs` untuk production API
+- **Backend Status:** 
+  - Production: https://go-balance-tracker-be.fly.dev/readyz
+  - Production Health: https://go-balance-tracker-be.fly.dev/healthz
+- **Backend Repository:** https://github.com/yogawan/go-balance-tracker-be
 - **Backend README:** Lihat `README.md` di repository backend
 - **Migration Guide:** Lihat `MIGRATION_GUIDE.md` untuk perubahan API terbaru
