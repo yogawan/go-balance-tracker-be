@@ -1,0 +1,6 @@
+.env
+go-balance-tracker-be
+coverage.out
+.neon
+dist/
+*.log
