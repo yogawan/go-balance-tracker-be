@@ -61,7 +61,9 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, v interface{}) bool {
 		WriteProblem(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "Unsupported Media Type", "Request body must be application/json.")
 		return false
 	}
-	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(v); err != nil {
 		if err == io.EOF {
 			WriteProblem(w, http.StatusBadRequest, "bad_request", "Bad Request", "Request body cannot be empty.")
 		} else {
