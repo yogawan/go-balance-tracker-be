@@ -1,0 +1,9 @@
+{
+  "mcp": {
+    "Neon": {
+      "type": "remote",
+      "url": "https://mcp.neon.tech/mcp?projectId=lucky-bird-38461663",
+      "enabled": true
+    }
+  }
+}
