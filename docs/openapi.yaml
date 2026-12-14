@@ -1,0 +1,530 @@
+openapi: 3.1.0
+info:
+  title: Go Balance Tracker API
+  version: 1.0.0
+  description: |
+    REST API untuk mencatat transaksi pemasukan dan pengeluaran.
+
+    Nilai `amount` selalu dikirim dan diterima sebagai string desimal untuk
+    menjaga presisi kolom PostgreSQL `DECIMAL(15,2)`. API ini belum memiliki
+    autentikasi; jangan gunakan `user_id` dari body sebagai bukti identitas di
+    production.
+servers:
+  - url: /
+    description: Origin yang sama dengan API
+tags:
+  - name: Transactions
+    description: Operasi CRUD transaksi
+  - name: System
+    description: Health dan readiness
+security: []
+paths:
+  /v1/transactions:
+    get:
+      operationId: listTransactions
+      tags:
+        - Transactions
+      summary: List transaksi
+      description: |
+        Mengembalikan transaksi dengan urutan `date DESC, id DESC`. Gunakan
+        `next_cursor` dari respons sebelumnya untuk mengambil halaman berikutnya.
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          description: Filter transaksi berdasarkan user.
+          schema:
+            type: string
+          example: user_123
+        - name: type
+          in: query
+          required: false
+          description: Filter berdasarkan tipe transaksi.
+          schema:
+            $ref: '#/components/schemas/TransactionType'
+        - name: limit
+          in: query
+          required: false
+          description: Jumlah transaksi per halaman.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: Nilai `next_cursor` dari halaman sebelumnya.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Halaman transaksi berhasil diambil.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionPage'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createTransaction
+      tags:
+        - Transactions
+      summary: Membuat transaksi
+      description: |
+        `description` dan `date` opsional. Jika `date` dihilangkan, server memakai
+        waktu sekarang dalam UTC.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTransactionRequest'
+            example:
+              user_id: user_123
+              type: EXPENSE
+              amount: '125000.50'
+              category: Food
+              description: Lunch
+              date: '2026-12-14T08:30:00Z'
+      responses:
+        '201':
+          description: Transaksi berhasil dibuat.
+          headers:
+            Location:
+              description: URL detail transaksi yang baru dibuat.
+              schema:
+                type: string
+                example: /v1/transactions/clx0a1b2c3d4e5f6g7h8i9j0
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+              example:
+                id: clx0a1b2c3d4e5f6g7h8i9j0
+                user_id: user_123
+                type: EXPENSE
+                amount: '125000.50'
+                category: Food
+                description: Lunch
+                date: '2026-12-14T08:30:00Z'
+                created_at: '2026-12-14T09:00:00Z'
+                updated_at: '2026-12-14T09:00:00Z'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/transactions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TransactionID'
+    get:
+      operationId: getTransaction
+      tags:
+        - Transactions
+      summary: Detail transaksi
+      responses:
+        '200':
+          description: Transaksi ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      operationId: updateTransaction
+      tags:
+        - Transactions
+      summary: Mengganti transaksi
+      description: |
+        Full replacement untuk field mutable. `type`, `amount`, `category`, dan
+        `date` wajib. `user_id` tidak dapat diubah.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTransactionRequest'
+            example:
+              type: INCOME
+              amount: '150000.00'
+              category: Salary
+              description: null
+              date: '2026-12-14T09:00:00Z'
+      responses:
+        '200':
+          description: Transaksi berhasil diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteTransaction
+      tags:
+        - Transactions
+      summary: Menghapus transaksi
+      description: |
+        Idempotent. Menghapus ID yang sudah tidak ada tetap menghasilkan
+        `204 No Content`.
+      responses:
+        '204':
+          description: Transaksi sudah tidak ada.
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /healthz:
+    get:
+      operationId: getLiveness
+      tags:
+        - System
+      summary: Liveness check
+      responses:
+        '200':
+          description: Proses HTTP berjalan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+              example:
+                status: ok
+  /readyz:
+    get:
+      operationId: getReadiness
+      tags:
+        - System
+      summary: Readiness check
+      responses:
+        '200':
+          description: Database siap menerima request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+              example:
+                status: ready
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+components:
+  parameters:
+    TransactionID:
+      name: id
+      in: path
+      required: true
+      description: ID transaksi.
+      schema:
+        type: string
+      example: clx0a1b2c3d4e5f6g7h8i9j0
+  schemas:
+    TransactionType:
+      type: string
+      enum:
+        - INCOME
+        - EXPENSE
+    Transaction:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - user_id
+        - type
+        - amount
+        - category
+        - description
+        - date
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          example: clx0a1b2c3d4e5f6g7h8i9j0
+        user_id:
+          type: string
+          example: user_123
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        amount:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,12})(\.[0-9]{1,2})?$'
+          description: Desimal positif dengan maksimal 2 digit pecahan.
+          example: '125000.50'
+        category:
+          type: string
+          example: Food
+        description:
+          anyOf:
+            - type: string
+            - type: 'null'
+          example: Lunch
+        date:
+          type: string
+          format: date-time
+          example: '2026-12-14T08:30:00Z'
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-14T09:00:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-12-14T09:00:00Z'
+    CreateTransactionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - user_id
+        - type
+        - amount
+        - category
+      properties:
+        user_id:
+          type: string
+          minLength: 1
+          example: user_123
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        amount:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,12})(\.[0-9]{1,2})?$'
+          description: Harus lebih besar dari nol.
+          example: '125000.50'
+        category:
+          type: string
+          minLength: 1
+          example: Food
+        description:
+          anyOf:
+            - type: string
+            - type: 'null'
+          example: Lunch
+        date:
+          type: string
+          format: date-time
+          description: Default ke waktu server saat field dihilangkan.
+          example: '2026-12-14T08:30:00Z'
+    UpdateTransactionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - amount
+        - category
+        - date
+      properties:
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        amount:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,12})(\.[0-9]{1,2})?$'
+          description: Harus lebih besar dari nol.
+          example: '150000.00'
+        category:
+          type: string
+          minLength: 1
+          example: Salary
+        description:
+          anyOf:
+            - type: string
+            - type: 'null'
+          description: Kirim `null` untuk menghapus deskripsi.
+        date:
+          type: string
+          format: date-time
+          example: '2026-12-14T09:00:00Z'
+    TransactionPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+        next_cursor:
+          type: string
+          description: Cursor untuk halaman berikutnya. Tidak ada di halaman terakhir.
+        has_more:
+          type: boolean
+    Status:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          example: ready
+    Problem:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Validation Failed
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+          example: One or more fields are invalid.
+        code:
+          type: string
+          example: validation_error
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Violation'
+    Violation:
+      type: object
+      additionalProperties: false
+      required:
+        - field
+        - reason
+      properties:
+        field:
+          type: string
+          example: amount
+        reason:
+          type: string
+          example: must be greater than zero and match DECIMAL(15,2)
+  responses:
+    MalformedRequest:
+      description: Body bukan JSON valid, memiliki field tidak dikenal, atau berisi data tambahan.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: Request body must be valid JSON with the documented fields and types.
+            code: malformed_request
+    NotAcceptable:
+      description: Client tidak menerima respons JSON.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Not Acceptable
+            status: 406
+            detail: This API only provides JSON responses.
+            code: not_acceptable
+    PayloadTooLarge:
+      description: Body request melebihi 1 MiB.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Payload Too Large
+            status: 413
+            detail: Request body must not exceed 1 MiB.
+            code: payload_too_large
+    UnsupportedMediaType:
+      description: Content-Type request bukan `application/json`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unsupported Media Type
+            status: 415
+            detail: Content-Type must be application/json.
+            code: unsupported_media_type
+    ValidationError:
+      description: Satu atau lebih field tidak valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Validation Failed
+            status: 422
+            detail: One or more fields are invalid.
+            code: validation_error
+            errors:
+              - field: amount
+                reason: must be greater than zero and match DECIMAL(15,2), for example 125000.50
+    NotFound:
+      description: Transaksi tidak ditemukan.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Transaction not found.
+            code: not_found
+    ServiceUnavailable:
+      description: Database belum siap.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Service Unavailable
+            status: 503
+            detail: Database is not ready.
+            code: not_ready
+    InternalError:
+      description: Terjadi error yang tidak terduga.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Internal Server Error
+            status: 500
+            detail: An unexpected error occurred.
+            code: internal_error
