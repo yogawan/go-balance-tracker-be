@@ -15,8 +15,10 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/schema"
 
 	"go-balance-tracker-be/config"
+	"go-balance-tracker-be/internal/database"
 	"go-balance-tracker-be/internal/handler"
 	mw "go-balance-tracker-be/internal/middleware"
 	"go-balance-tracker-be/internal/repository"
@@ -44,7 +46,11 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
-	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{
+		NamingStrategy: schema.NamingStrategy{
+			SingularTable: false,
+		},
+	})
 	if err != nil {
 		return fmt.Errorf("connect database: %w", err)
 	}
@@ -64,6 +70,10 @@ func run(logger *slog.Logger) error {
 	defer cancelStartup()
 	if err := sqlDB.PingContext(startupCtx); err != nil {
 		return fmt.Errorf("ping database: %w", err)
+	}
+
+	if err := runMigrations(db); err != nil {
+		return fmt.Errorf("run migrations: %w", err)
 	}
 
 	txnRepo := repository.NewTransactionRepository(db)
@@ -135,4 +145,29 @@ func run(logger *slog.Logger) error {
 		}
 		return nil
 	}
+}
+
+func runMigrations(db *gorm.DB) error {
+	db.Migrator().DropTable(&database.Transaction{})
+	db.Exec("DROP TYPE IF EXISTS transaction_type CASCADE")
+
+	createTable := `
+	CREATE TABLE "Transaction" (
+		id TEXT PRIMARY KEY,
+		type VARCHAR(50) NOT NULL,
+		amount NUMERIC(15, 2) NOT NULL,
+		category TEXT NOT NULL,
+		description TEXT,
+		date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+		updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	)
+	`
+	if err := db.Exec(createTable).Error; err != nil {
+		return err
+	}
+
+	db.Exec("CREATE INDEX idx_transaction_date ON \"Transaction\"(date)")
+
+	return nil
 }
