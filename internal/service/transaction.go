@@ -42,8 +42,6 @@ func NewTransactionService(repository TransactionRepository) *TransactionService
 
 func (s *TransactionService) Create(ctx context.Context, input domain.CreateInput) (domain.Transaction, error) {
 	candidate, violations := domain.NormalizeInput(
-		input.UserID,
-		true,
 		input.Type,
 		input.Amount,
 		input.Category,
@@ -94,7 +92,6 @@ func (s *TransactionService) List(ctx context.Context, params domain.ListParams)
 		return domain.ListResult{}, &domain.ValidationError{Fields: violations}
 	}
 
-	params.UserID = strings.TrimSpace(params.UserID)
 	items, hasMore, err := s.repository.List(ctx, params)
 	if err != nil {
 		return domain.ListResult{}, err
@@ -118,8 +115,6 @@ func (s *TransactionService) Update(ctx context.Context, id string, input domain
 	}
 
 	candidate, violations := domain.NormalizeInput(
-		"",
-		false,
 		input.Type,
 		input.Amount,
 		input.Category,
