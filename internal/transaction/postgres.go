@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const transactionColumns = `"id", "type", "amount", "category", "description", "date", "createdAt", "updatedAt"`
+const transactionColumns = `"id", "type", "amount", "category", "description", "date", "created_at", "updated_at"`
 
 // PostgresRepository persists transactions in the tables managed by Prisma.
 type PostgresRepository struct {
@@ -28,7 +28,7 @@ func (r *PostgresRepository) Create(ctx context.Context, transaction Transaction
 	}
 
 	query := `INSERT INTO "Transaction"
-		("id", "type", "amount", "category", "description", "date", "createdAt", "updatedAt")
+		("id", "type", "amount", "category", "description", "date", "created_at", "updated_at")
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING ` + transactionColumns
 
@@ -121,7 +121,7 @@ func (r *PostgresRepository) Update(ctx context.Context, transaction Transaction
 			"category" = $4,
 			"description" = $5,
 			"date" = $6,
-			"updatedAt" = $7
+			"updated_at" = $7
 		WHERE "id" = $1
 		RETURNING ` + transactionColumns
 
