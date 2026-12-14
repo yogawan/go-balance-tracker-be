@@ -20,7 +20,6 @@ func NewTransactionRepository(db *gorm.DB) *TransactionRepository {
 func (r *TransactionRepository) Create(ctx context.Context, t domain.Transaction) (domain.Transaction, error) {
 	dbModel := &database.Transaction{
 		ID:          t.ID,
-		UserID:      t.UserID,
 		Type:        string(t.Type),
 		Amount:      t.Amount,
 		Category:    t.Category,
@@ -50,7 +49,7 @@ func (r *TransactionRepository) GetByID(ctx context.Context, id string) (domain.
 
 func (r *TransactionRepository) List(ctx context.Context, params domain.ListParams) ([]domain.Transaction, bool, error) {
 	var dbModels []database.Transaction
-	query := r.db.WithContext(ctx).Where("user_id = ?", params.UserID)
+	query := r.db.WithContext(ctx)
 
 	if params.Type != nil {
 		query = query.Where("type = ?", string(*params.Type))
@@ -100,7 +99,6 @@ func (r *TransactionRepository) Update(ctx context.Context, t domain.Transaction
 
 	return domain.Transaction{
 		ID:          existing.ID,
-		UserID:      existing.UserID,
 		Type:        domain.Type(t.Type),
 		Amount:      t.Amount,
 		Category:    t.Category,
@@ -124,7 +122,6 @@ var ErrNotFound = domain.ErrNotFound
 func domainFromDB(db *database.Transaction) domain.Transaction {
 	return domain.Transaction{
 		ID:          db.ID,
-		UserID:      db.UserID,
 		Type:        domain.Type(db.Type),
 		Amount:      db.Amount,
 		Category:    db.Category,
