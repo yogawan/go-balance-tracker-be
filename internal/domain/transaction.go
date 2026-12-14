@@ -22,7 +22,6 @@ func (t Type) Valid() bool {
 
 type Transaction struct {
 	ID          string
-	UserID      string
 	Type        Type
 	Amount      string
 	Category    string
@@ -33,7 +32,6 @@ type Transaction struct {
 }
 
 type CreateInput struct {
-	UserID      string
 	Type        Type
 	Amount      string
 	Category    string
@@ -68,7 +66,6 @@ type Cursor struct {
 }
 
 type ListParams struct {
-	UserID string
 	Type   *Type
 	Limit  int
 	Cursor *Cursor
@@ -83,8 +80,6 @@ type ListResult struct {
 var amountPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,12})(\.[0-9]{1,2})?$`)
 
 func NormalizeInput(
-	userID string,
-	requireUserID bool,
 	transactionType Type,
 	amount string,
 	category string,
@@ -94,11 +89,6 @@ func NormalizeInput(
 ) (Transaction, []FieldError) {
 	var result Transaction
 	var violations []FieldError
-
-	result.UserID = strings.TrimSpace(userID)
-	if requireUserID && result.UserID == "" {
-		violations = append(violations, FieldError{Field: "user_id", Reason: "is required"})
-	}
 
 	result.Type = transactionType
 	if !transactionType.Valid() {
