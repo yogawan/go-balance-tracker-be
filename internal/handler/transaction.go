@@ -36,7 +36,6 @@ func (h *TransactionHandler) Register(r chi.Router) {
 }
 
 type createRequest struct {
-	UserID      string     `json:"user_id"`
 	Type        string     `json:"type"`
 	Amount      string     `json:"amount"`
 	Category    string     `json:"category"`
@@ -54,7 +53,6 @@ type updateRequest struct {
 
 type transactionResponse struct {
 	ID          string     `json:"id"`
-	UserID      string     `json:"user_id"`
 	Type        string     `json:"type"`
 	Amount      string     `json:"amount"`
 	Category    string     `json:"category"`
@@ -86,7 +84,6 @@ func (h *TransactionHandler) create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	created, err := h.service.Create(r.Context(), domain.CreateInput{
-		UserID:      req.UserID,
 		Type:        domain.Type(req.Type),
 		Amount:      req.Amount,
 		Category:    req.Category,
@@ -215,13 +212,11 @@ func parseListParams(query url.Values) (domain.ListParams, error) {
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
-		case "user_id", "type", "limit", "cursor":
+		case "type", "limit", "cursor":
 		default:
 			violations = append(violations, domain.FieldError{Field: key, Reason: "is not a supported query parameter"})
 		}
 	}
-
-	params.UserID = query.Get("user_id")
 	if query.Has("limit") {
 		limit, err := strconv.Atoi(query.Get("limit"))
 		if err != nil {
@@ -280,7 +275,6 @@ func decodeCursor(value string) (domain.Cursor, error) {
 func fromDomain(t domain.Transaction) transactionResponse {
 	return transactionResponse{
 		ID:          t.ID,
-		UserID:      t.UserID,
 		Type:        string(t.Type),
 		Amount:      t.Amount,
 		Category:    t.Category,
