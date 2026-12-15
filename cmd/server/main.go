@@ -18,12 +18,13 @@ import (
 	"gorm.io/gorm/schema"
 
 	"go-balance-tracker-be/config"
+	"go-balance-tracker-be/internal/api"
 	"go-balance-tracker-be/internal/database"
 	"go-balance-tracker-be/internal/handler"
 	mw "go-balance-tracker-be/internal/middleware"
 	"go-balance-tracker-be/internal/repository"
 	"go-balance-tracker-be/internal/service"
-	"go-balance-tracker-be/pkg/api"
+	pkgapi "go-balance-tracker-be/pkg/api"
 
 	_ "github.com/joho/godotenv/autoload"
 )
@@ -87,7 +88,7 @@ func run(logger *slog.Logger) error {
 	r.Use(mw.RecoverPanic(logger))
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
-		api.WriteJSON(w, http.StatusOK, statusResponse{Status: "ok"})
+		pkgapi.WriteJSON(w, http.StatusOK, statusResponse{Status: "ok"})
 	})
 
 	r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
@@ -95,10 +96,10 @@ func run(logger *slog.Logger) error {
 		defer cancel()
 		if err := sqlDB.PingContext(ctx); err != nil {
 			logger.Error("readiness check failed", "error", err)
-			api.WriteProblem(w, http.StatusServiceUnavailable, "not_ready", "Service Unavailable", "Database is not ready.")
+			pkgapi.WriteProblem(w, http.StatusServiceUnavailable, "not_ready", "Service Unavailable", "Database is not ready.")
 			return
 		}
-		api.WriteJSON(w, http.StatusOK, statusResponse{Status: "ready"})
+		pkgapi.WriteJSON(w, http.StatusOK, statusResponse{Status: "ready"})
 	})
 
 	docsHandler.Register(r)
@@ -108,9 +109,11 @@ func run(logger *slog.Logger) error {
 	txnHandler.Register(v1)
 	r.Mount("/v1", v1)
 
+	corsHandler := api.CORS(cfg.CORSAllowOrigins, r)
+
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           r,
+		Handler:           corsHandler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
