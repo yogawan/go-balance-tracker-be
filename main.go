@@ -89,9 +89,14 @@ func run(logger *slog.Logger) error {
 	})
 	mux.HandleFunc("/", notFound)
 
+	corsAllowedOrigins := strings.TrimSpace(os.Getenv("CORS_ALLOWED_ORIGINS"))
+	if corsAllowedOrigins == "" {
+		corsAllowedOrigins = "*"
+	}
+
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           api.Recover(mux, logger),
+		Handler:           api.CORS(corsAllowedOrigins, api.Recover(mux, logger)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
